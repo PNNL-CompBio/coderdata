@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 import pandas as pd
 import argparse
@@ -6,6 +7,14 @@ from zipfile import ZipFile
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
+
+# normalize_proteomics.py sits next to this script in the container
+# (coderbuild/utils/* is copied into /app); fall back to the repo layout.
+try:
+    from normalize_proteomics import center_proteins, center_samples
+except ImportError:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
+    from normalize_proteomics import center_proteins, center_samples
 
 # Waits between whole-download attempts: 1, 3, 10 and 15 minutes, matching
 # coderbuild/utils/retry_utils.R. Long enough to ride out a real incident
@@ -127,22 +136,32 @@ def main():
 
     vvars = [col for col in prots.columns if '_Ten' in col]
 
-    prot2 = prots[['Gene_Symbol']+vvars]
+    ## keep the table's row number: a gene can have several protein rows, and
+    ## each row is normalized as its own protein
+    prot2 = prots[['Gene_Symbol']+vvars].reset_index().rename(columns={'index': 'row'})
 
-    ##we can just do the metlt here
-    plong = pd.melt(prot2,id_vars='Gene_Symbol',value_vars=vvars,var_name='cellline',value_name='proteomics')
+    ##we can just do the metlt here; 'cellline' is the run (a few lines were run twice)
+    plong = pd.melt(prot2,id_vars=['row','Gene_Symbol'],value_vars=vvars,var_name='cellline',value_name='value')
+    plong = plong.dropna(subset=['value'])
+
+    ## normalize_proteomics.py step 1: centre each protein over every run in the table
+    plong['proteomics'] = center_proteins(plong['value'], plong['row'])
 
     ##rename gene symbol column
     plong = plong.rename({'Gene_Symbol':'gene_symbol'},axis=1)
     print(plong)
-    
+
     ##split cell lin
     plong['other_id'] = [a.split('_Ten')[0] for a in plong.cellline]
 
     full = plong.merge(genes,on='gene_symbol')
     full = full.merge(samps,on='other_id')
 
-    full = full.loc[:,['entrez_id','proteomics','improve_sample_id']].drop_duplicates().dropna()
+    ## drop repeated values (judged on the published values, as before), then
+    ## step 2: centre each run on its median over the proteins kept
+    full = full.drop_duplicates(['entrez_id','value','improve_sample_id'])
+    full['proteomics'] = center_samples(full['proteomics'], full['cellline'])
+    full = full.loc[:,['entrez_id','proteomics','improve_sample_id']].dropna()
 
     full[['study']] = 'DepMap'
     full[['source']] = 'Broad'
@@ -166,22 +185,40 @@ def main():
     robust_download(sanger_protfile, sanger_loc)
     with ZipFile(sanger_loc, "r") as zf:
         zf.extractall(path="/tmp/")
-    # log2 intensities (not the z-scored matrix), centred on each protein's
-    # median across cell lines to give log2 ratios like the CCLE data above
+    # log2 intensities (not the z-scored matrix), normalized like the CCLE data above
     pdat = pd.read_csv(
         "/tmp/Protein_matrix_averaged_20221214.tsv",
         sep="\t",
         skiprows=[0],
     )
-    
+    # first column is the cell line name, second the Sanger model id
+    pdat = pdat.rename(columns={pdat.columns[1]: 'model_id'})
+
     vv=pdat.columns[2:]
-    pdat[vv] = pdat[vv] - pdat[vv].median()
-    plong = pd.melt(pdat,id_vars='symbol',value_vars=vv)
-    pres = plong.rename({'symbol':'other_names','variable':'gene_symbol','value':'proteomics'},axis=1)
+    plong = pd.melt(pdat,id_vars=['symbol','model_id'],value_vars=vv,var_name='gene_symbol',value_name='value')
+    plong['value'] = pd.to_numeric(plong['value'], errors='coerce')
+    plong = plong.dropna(subset=['value'])
+
+    ## normalize_proteomics.py step 1: centre each protein over every cell line in the matrix
+    plong['proteomics'] = center_proteins(plong['value'], plong['gene_symbol'])
+
+    pres = plong.rename({'symbol':'other_names'},axis=1)
     pres = pres.merge(genes,on='gene_symbol')
     pres = pres.merge(samps,on='other_names')
 
-    full2 = pres.loc[:,['entrez_id','improve_sample_id','proteomics']].drop_duplicates().dropna()
+    ## skip a name match when the sample's own Sanger model id is another cell
+    ## line: names alone gave KG-1-C KG-1's values, PC-3 [JPC-3] PC-3's, and
+    ## T.T TT's as well as its own
+    sidm = samps.loc[samps['other_id'].astype(str).str.startswith('SIDM'),
+                     ['improve_sample_id','other_id']].drop_duplicates()
+    own_id = pd.MultiIndex.from_frame(sidm)
+    match = pd.MultiIndex.from_arrays([pres['improve_sample_id'], pres['model_id']])
+    pres = pres[~pres['improve_sample_id'].isin(sidm['improve_sample_id']) | match.isin(own_id)]
+
+    ## drop repeated values, then step 2: centre each cell line on its median
+    pres = pres.drop_duplicates(['entrez_id','value','improve_sample_id'])
+    pres['proteomics'] = center_samples(pres['proteomics'], pres['model_id'])
+    full2 = pres.loc[:,['entrez_id','improve_sample_id','proteomics']].dropna()
     full2.loc[:,['study']] = 'Sanger'
     full2.loc[:,['source']] = 'Sanger'
     

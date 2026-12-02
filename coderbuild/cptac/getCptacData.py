@@ -9,7 +9,16 @@ import os
 import numpy as np
 import pandas as pd
 import gzip
+import sys
 from pathvalidate.argparse import validate_filename_arg
+
+# normalize_proteomics.py is copied next to this script in the container;
+# fall back to the repo layout.
+try:
+    from normalize_proteomics import normalize_proteomics
+except ImportError:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
+    from normalize_proteomics import normalize_proteomics
 
 def reclass_var(arr):
     '''
@@ -202,12 +211,8 @@ def formatData(df,dtype,ctype,samp_names,source,genes,samples):
        mlongdf['copy_number'] = np.log2(np.power(2.0, mlongdf['copy_number'].astype(float)) + 1)
        mlongdf[['copy_call']] = mlongdf[['copy_number']].apply(copy_num)
 
-    ##proteomics are log2 abundances; centre each protein on its median across this
-    ##cohort's samples to give log2 ratios like the other datasets
-    if dtype=='proteomics':
-        kept = mlongdf['improve_sample_id'].notna() & mlongdf['entrez_id'].notna()
-        medians = mlongdf[kept].groupby('entrez_id')['proteomics'].median()
-        mlongdf['proteomics'] = mlongdf['proteomics'] - mlongdf['entrez_id'].map(medians)
+    ##proteomics are log2 abundances and are kept as they are here; they are
+    ##normalized once all cohorts are written (normalize_proteomics_file)
 
     mlongdf[['source']] = source
     mlongdf[['study']] = 'CPTAC3'
@@ -413,6 +418,22 @@ def main():
             entry = _dtype_writers[dtype_key]
             entry[0].close()
             print(f'Saved cptac_{dtype_key}.csv.gz ({entry[2]:,} rows)')
+
+        if 'proteomics' in _dtype_writers:
+            normalize_proteomics_file('/tmp/cptac_proteomics.csv.gz')
+
+
+def normalize_proteomics_file(path):
+    '''
+    Normalize the proteomics of all cohorts together, as for every other
+    proteomics dataset (normalize_proteomics.py): each protein is centred over
+    every CPTAC tumor, not within its own cancer type, then each tumor on its
+    median.
+    '''
+    prot = pd.read_csv(path, dtype={'source': 'category', 'study': 'category'})
+    prot = normalize_proteomics(prot)
+    prot.to_csv(path, index=False, compression='gzip')
+    print(f'Normalized cptac_proteomics.csv.gz across all cohorts ({len(prot):,} rows)')
 
 # Output files are opened lazily and appended to, so no data type is ever held
 # whole in memory. Maps dtype_key -> [open handle, header_written, row count].

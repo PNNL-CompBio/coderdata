@@ -136,6 +136,17 @@ proteomics_list <- lapply(
   }
 )
 proteomics <- bind_rows(proteomics_list)
+# Same normalization as every other proteomics dataset
+# (coderbuild/utils/normalize_proteomics.py): centre each protein on the log2 of
+# its mean abundance over all samples, then each sample on its median.
+if (nrow(proteomics) > 0) {
+  proteomics <- proteomics %>%
+    group_by(entrez_id) %>%
+    mutate(proteomics = proteomics - log2(mean(2^proteomics))) %>%
+    group_by(improve_sample_id) %>%
+    mutate(proteomics = proteomics - median(proteomics)) %>%
+    ungroup()
+}
 fwrite(proteomics, file.path("/tmp", "mpnst_proteomics.csv"))
 message("Wrote combined proteomics")
 

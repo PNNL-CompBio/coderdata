@@ -2,9 +2,18 @@
 import pandas as pd
 import numpy as np
 import os
+import sys
 import math
 import argparse
 import synapseclient
+
+# normalize_proteomics.py is copied next to this script in the container
+# (coderbuild/utils/* goes into /app); fall back to the repo layout.
+try:
+    from normalize_proteomics import normalize_proteomics
+except ImportError:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
+    from normalize_proteomics import normalize_proteomics
 
 # function for loading data
 def download_parse_omics_data(synID:str , save_path:str = None, synToken:str = None):
@@ -351,6 +360,9 @@ def map_proteomics(proteomics_data, improve_id_data, entrez_data):
     mapped_proteomics_df = mapped_proteomics_df.dropna(subset=["entrez_id", "improve_sample_id"])
     mapped_proteomics_df = mapped_proteomics_df.astype({"entrez_id": "int", "improve_sample_id": "int"})
     mapped_proteomics_df = mapped_proteomics_df[["entrez_id", "proteomics", "improve_sample_id", "source", "study"]]
+
+    # same normalization as every other proteomics dataset (normalize_proteomics.py)
+    mapped_proteomics_df = normalize_proteomics(mapped_proteomics_df)
 
     return mapped_proteomics_df
 
