@@ -266,8 +266,8 @@ rank_coderdata_drugs <- function(
     group_split() %>%
     map_dfr(function(group) {
       ids <- group %>%
-   #     slice(1) %>%
-        select(signature, improve_drug_id)
+        dplyr::slice(1) %>%
+        dplyr::select(signature, improve_drug_id)
       result <- test_group(group)
       if (nrow(result) == 0) return(tibble())
       bind_cols(ids, result)
