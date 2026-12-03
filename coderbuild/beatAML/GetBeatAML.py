@@ -10,6 +10,7 @@ import subprocess
 import argparse
 import time
 import pubchem_retrieval as pr
+from normalize_proteomics import normalize_proteomics
 
 
 def retrieve_figshare_data(url):
@@ -518,6 +519,8 @@ if __name__ == "__main__":
             p_df = map_and_combine(p_df, "proteomics", args.genes, improve_map_file, proteomics_map)
             p_df = p_df[["improve_sample_id","proteomics","entrez_id","source","study"]]
             p_df = p_df[p_df.entrez_id != 0]
+            # same normalization as every other proteomics dataset (normalize_proteomics.py)
+            p_df = normalize_proteomics(p_df)
             p_df.to_csv("/tmp/beataml_proteomics.csv.gz",index=False,compression='gzip')
         
             # Mutation Data

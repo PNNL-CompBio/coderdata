@@ -37,6 +37,7 @@ COPY coderbuild/utils/fit_curve.py .
 COPY coderbuild/utils/build_drug_desc.py .
 COPY coderbuild/utils/pubchem_retrieval.py .
 COPY coderbuild/utils/tpmFromCounts.py .
+COPY coderbuild/utils/normalize_proteomics.py .
 COPY coderbuild/beatAML/*sh ./
 
 

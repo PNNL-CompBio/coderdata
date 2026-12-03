@@ -38,6 +38,7 @@ RUN /opt/venv/bin/pip3 install -r requirements.txt
 
 COPY coderbuild/cptac/*.py ./
 COPY coderbuild/cptac/*sh ./
+COPY coderbuild/utils/normalize_proteomics.py ./
 
 # Set MPLCONFIGDIR to a writable directory
 ENV MPLCONFIGDIR=/app/tmp/matplotlib
