@@ -137,7 +137,7 @@ proteomics_list <- lapply(
 )
 proteomics <- bind_rows(proteomics_list)
 # Same normalization as every other proteomics dataset
-# (coderbuild/utils/normalize_proteomics.py): centre each protein on the log2 of
+# (coderbuild/utils/normalize_proteomics.py): center each protein on the log2 of
 # its mean abundance over all samples, then each sample on its median.
 if (nrow(proteomics) > 0) {
   proteomics <- proteomics %>%

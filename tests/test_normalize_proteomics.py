@@ -1,7 +1,7 @@
 """
 Tests for the shared proteomics normalization (issue #533).
 
-Every proteomics dataset is centred the same way: each protein on the log2 of
+Every proteomics dataset is centered the same way: each protein on the log2 of
 its mean abundance over all samples, then each sample on its median.
 """
 import os
@@ -34,7 +34,7 @@ def test_every_sample_median_is_zero():
     assert np.allclose(medians, 0)
 
 
-def test_protein_step_centres_mean_abundance():
+def test_protein_step_centers_mean_abundance():
     df = _table()
     step1 = pd.Series(center_proteins(df['proteomics'], df['entrez_id']))
     mean_abundance = np.log2((2.0 ** step1).groupby(df['entrez_id']).mean())

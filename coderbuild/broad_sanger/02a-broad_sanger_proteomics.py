@@ -144,7 +144,7 @@ def main():
     plong = pd.melt(prot2,id_vars=['row','Gene_Symbol'],value_vars=vvars,var_name='cellline',value_name='value')
     plong = plong.dropna(subset=['value'])
 
-    ## normalize_proteomics.py step 1: centre each protein over every run in the table
+    ## normalize_proteomics.py step 1: center each protein over every run in the table
     plong['proteomics'] = center_proteins(plong['value'], plong['row'])
 
     ##rename gene symbol column
@@ -158,7 +158,7 @@ def main():
     full = full.merge(samps,on='other_id')
 
     ## drop repeated values (judged on the published values, as before), then
-    ## step 2: centre each run on its median over the proteins kept
+    ## step 2: center each run on its median over the proteins kept
     full = full.drop_duplicates(['entrez_id','value','improve_sample_id'])
     full['proteomics'] = center_samples(full['proteomics'], full['cellline'])
     full = full.loc[:,['entrez_id','proteomics','improve_sample_id']].dropna()
@@ -199,7 +199,7 @@ def main():
     plong['value'] = pd.to_numeric(plong['value'], errors='coerce')
     plong = plong.dropna(subset=['value'])
 
-    ## normalize_proteomics.py step 1: centre each protein over every cell line in the matrix
+    ## normalize_proteomics.py step 1: center each protein over every cell line in the matrix
     plong['proteomics'] = center_proteins(plong['value'], plong['gene_symbol'])
 
     pres = plong.rename({'symbol':'other_names'},axis=1)
@@ -215,7 +215,7 @@ def main():
     match = pd.MultiIndex.from_arrays([pres['improve_sample_id'], pres['model_id']])
     pres = pres[~pres['improve_sample_id'].isin(sidm['improve_sample_id']) | match.isin(own_id)]
 
-    ## drop repeated values, then step 2: centre each cell line on its median
+    ## drop repeated values, then step 2: center each cell line on its median
     pres = pres.drop_duplicates(['entrez_id','value','improve_sample_id'])
     pres['proteomics'] = center_samples(pres['proteomics'], pres['model_id'])
     full2 = pres.loc[:,['entrez_id','improve_sample_id','proteomics']].dropna()

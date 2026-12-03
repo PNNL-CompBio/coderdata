@@ -426,7 +426,7 @@ def main():
 def normalize_proteomics_file(path):
     '''
     Normalize the proteomics of all cohorts together, as for every other
-    proteomics dataset (normalize_proteomics.py): each protein is centred over
+    proteomics dataset (normalize_proteomics.py): each protein is centered over
     every CPTAC tumor, not within its own cancer type, then each tumor on its
     median.
     '''
