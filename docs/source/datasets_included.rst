@@ -61,7 +61,7 @@ Every dataset is reprocessed into the same formats, so data can be compared and 
 - Transcriptomics - gene expression in transcripts per million (TPM). CPTAC values are kept on the log2 scale provided by the `cptac Python package <https://github.com/PayneLab/cptac>`_.
 - Proteomics - log2 ratios, normalized the same way for every dataset, starting from the log2 values each source provides:
 
-  1. each protein is centered on the log2 of its mean abundance across all samples in the dataset, log2(mean(2^x)), which stands in for a pooled reference sample;
+  1. each protein is centered on the log2 of its mean abundance across all samples in the dataset, log2(mean(2^x));
   2. each sample is then centered on its median across proteins, so every sample's median is 0.
 
   Each dataset is normalized as a whole: CPTAC across all ten cancer types together, and CCLE-based datasets (CCLE, CTRPv2, PRISM, gCSI, NCI60, FIMM) and GDSC across every cell line in the Nusinow et al. and Sanger tables. Proteins not measured in a sample are left out, not imputed.
