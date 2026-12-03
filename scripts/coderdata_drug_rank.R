@@ -266,7 +266,7 @@ rank_coderdata_drugs <- function(
     group_split() %>%
     map_dfr(function(group) {
       ids <- group %>%
-        slice(1) %>%
+   #     slice(1) %>%
         select(signature, improve_drug_id)
       result <- test_group(group)
       if (nrow(result) == 0) return(tibble())
