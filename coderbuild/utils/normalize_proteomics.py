@@ -5,8 +5,7 @@ abundances or intensities), every proteomics dataset is normalized the same
 way:
 
 1. Protein: subtract log2(mean(2**x)) over all samples of the protein, the log2
-   of its mean abundance. This stands in for a pooled reference sample, as used
-   in reference-channel (TMT) designs.
+   of its mean abundance.
 2. Sample: subtract each sample's median over its proteins.
 
 Afterwards every sample's median is 0. Missing values stay missing and are
