@@ -136,6 +136,14 @@ proteomics_list <- lapply(
   }
 )
 proteomics <- bind_rows(proteomics_list)
+# Center each sample on its median (#533), as center_samples in
+# coderbuild/utils/normalize_proteomics.py does
+if (nrow(proteomics) > 0) {
+  proteomics <- proteomics %>%
+    group_by(improve_sample_id) %>%
+    mutate(proteomics = proteomics - median(proteomics)) %>%
+    ungroup()
+}
 fwrite(proteomics, file.path("/tmp", "mpnst_proteomics.csv"))
 message("Wrote combined proteomics")
 

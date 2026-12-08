@@ -46,7 +46,7 @@ CoderData includes the following data:
 - Drug Descriptor - molecular descriptors for each drug (Morgan fingerprints from RDKit and 2D descriptors from Mordred; see Data Processing below)
 - Experiments - dose-response experiments (various metrics such as AUC, IC50, etc.)
 - Transcriptomics - gene expression (in transcripts per million, TPM)
-- Proteomics - protein expression (log2 ratio to reference)
+- Proteomics - protein expression, with each sample centered on its median (see Data Processing below)
 - Mutations - gene mutations (variant calls)
 - Copy Number - gene copy number on the DepMap scale, log2(relative copy number + 1), where 1 is diploid, plus a copy call for each gene
 
@@ -59,11 +59,16 @@ Data Processing
 Every dataset is reprocessed into the same formats, so data can be compared and combined across datasets. Genes are identified by Entrez ID, samples by ``improve_sample_id`` and drugs by ``improve_drug_id``.
 
 - Transcriptomics - gene expression in transcripts per million (TPM). CPTAC values are kept on the log2 scale provided by the `cptac Python package <https://github.com/PayneLab/cptac>`_.
-- Proteomics - log2 values. Each source's own normalization is kept where it has one:
+- Proteomics - each sample is centered on its median, starting from the values each source provides:
 
-  - CCLE-based datasets (CCLE, CTRPv2, PRISM, gCSI, NCI60, FIMM): log2 ratio to a reference (bridge) sample, centered per protein, as published by Nusinow et al.
-  - BeatAML, Liver and MPNST: log2 values normalized per sample, as published.
-  - GDSC and CPTAC: published without centering, so each protein is centered on its median, across cell lines for GDSC and within each cancer cohort for CPTAC.
+  - CCLE-based datasets (CCLE, CTRPv2, PRISM, gCSI, NCI60, FIMM): log2 ratios to a pooled reference sample, as published by Nusinow et al.; each sample is then centered on its median.
+  - GDSC: Sanger's z-scored matrix, where each protein is standardized across all cell lines; each sample is then centered on its median.
+  - CPTAC: log2 abundances from the `cptac Python package <https://github.com/PayneLab/cptac>`_. Each protein is centered on the log2 of its mean abundance across all ten cancer types, log2(mean(2^x)), and each sample is then centered on its median.
+  - BeatAML: log2 ratios to a reference channel, before any centering or batch correction; each sample is then centered on its median.
+  - MPNST: log ratios to a reference sample, as provided; each sample is then centered on its median.
+  - Liver: log2 values already median-normalized by sample, as provided.
+
+  Proteins not measured in a sample are left out, not imputed.
 
 - Mutations - somatic variants for each gene, with variant types listed in our schema (e.g. ``Missense_Mutation``, ``Frame_Shift_Del``, ``Silent``). Novartis reports protein changes only (written as ``p.R24*``), so its frameshifts can't be split into insertions and deletions and are labeled ``Frameshift_Variant``. Variants outside a transcript, such as promoter mutations, have no transcript-level change, so their ``mutation`` value is blank.
 - Copy Number - each source's values are converted to the DepMap scale, log2(relative copy number + 1), where 1 is diploid. Each value is also binned into a copy call: deep del (below 0.52), het loss (0.52 to 0.73), diploid (0.73 to 1.21), gain (1.21 to 1.42) and amp (above 1.42).
