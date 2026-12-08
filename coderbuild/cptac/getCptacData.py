@@ -9,16 +9,8 @@ import os
 import numpy as np
 import pandas as pd
 import gzip
-import sys
 from pathvalidate.argparse import validate_filename_arg
-
-# normalize_proteomics.py is copied next to this script in the container;
-# fall back to the repo layout.
-try:
-    from normalize_proteomics import normalize_proteomics
-except ImportError:
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
-    from normalize_proteomics import normalize_proteomics
+from normalize_proteomics import normalize_proteomics
 
 def reclass_var(arr):
     '''
@@ -425,10 +417,9 @@ def main():
 
 def normalize_proteomics_file(path):
     '''
-    Normalize the proteomics of all cohorts together, as for every other
-    proteomics dataset (normalize_proteomics.py): each protein is centered over
-    every CPTAC tumor, not within its own cancer type, then each tumor on its
-    median.
+    Normalize the proteomics for cptac. This subtracts out the protein mean first with
+    x − log2(mean(2^x)) then subtracts the sample median.
+    All cptac data is treated the same, it is not centered individually by cancer type.
     '''
     prot = pd.read_csv(path, dtype={'source': 'category', 'study': 'category'})
     prot = normalize_proteomics(prot)

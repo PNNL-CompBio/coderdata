@@ -1,5 +1,4 @@
 import os
-import sys
 import time
 import pandas as pd
 import argparse
@@ -7,14 +6,7 @@ from zipfile import ZipFile
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
-
-# normalize_proteomics.py sits next to this script in the container
-# (coderbuild/utils/* is copied into /app); fall back to the repo layout.
-try:
-    from normalize_proteomics import center_samples
-except ImportError:
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
-    from normalize_proteomics import center_samples
+from normalize_proteomics import center_samples
 
 # Waits between whole-download attempts: 1, 3, 10 and 15 minutes, matching
 # coderbuild/utils/retry_utils.R. Long enough to ride out a real incident
@@ -198,9 +190,8 @@ def main():
     pres = pres.merge(genes,on='gene_symbol')
     pres = pres.merge(samps,on='other_names')
 
-    ## skip a name match when the sample's own Sanger model id is another cell
-    ## line: names alone gave KG-1-C KG-1's values, PC-3 [JPC-3] PC-3's, and
-    ## T.T TT's as well as its own
+    ## skip a name match when the sample's own Sanger model id is a different cell line's name.
+    ## This prevents an edge case mismatch like: "KG-1-C" / "KG-1" and "PC-3 [JPC-3]"/ "PC-3".
     sidm = samps.loc[samps['other_id'].astype(str).str.startswith('SIDM'),
                      ['improve_sample_id','other_id']].drop_duplicates()
     own_id = pd.MultiIndex.from_frame(sidm)
