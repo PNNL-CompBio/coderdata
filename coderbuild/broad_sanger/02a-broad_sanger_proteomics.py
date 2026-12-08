@@ -145,8 +145,8 @@ def main():
 
     full = full.loc[:,['entrez_id','proteomics','improve_sample_id']].drop_duplicates().dropna()
 
-    ## values are log2 ratios to the reference sample as published; center each
-    ## sample on its median (#533)
+    ## the raw file contains log2 ratios to the reference sample
+    ## we need to subtract the sample median
     full['proteomics'] = center_samples(full['proteomics'], full['improve_sample_id'])
 
     full[['study']] = 'DepMap'
@@ -171,8 +171,7 @@ def main():
     robust_download(sanger_protfile, sanger_loc)
     with ZipFile(sanger_loc, "r") as zf:
         zf.extractall(path="/tmp/")
-    # Sanger's z-scored matrix: each protein is standardized across all cell
-    # lines in the panel
+    # the raw file contains z-scores, each protein is standardized across all cell lines
     pdat = pd.read_csv(
         "/tmp/Protein_matrix_averaged_zscore_20221214.tsv",
         sep="\t",
@@ -200,7 +199,7 @@ def main():
 
     full2 = pres.loc[:,['entrez_id','improve_sample_id','proteomics']].drop_duplicates().dropna()
 
-    ## center each sample on its median (#533)
+    ## we need to subtract the sample median
     full2['proteomics'] = center_samples(full2['proteomics'], full2['improve_sample_id'])
     full2.loc[:,['study']] = 'Sanger'
     full2.loc[:,['source']] = 'Sanger'

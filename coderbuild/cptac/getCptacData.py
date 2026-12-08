@@ -203,8 +203,8 @@ def formatData(df,dtype,ctype,samp_names,source,genes,samples):
        mlongdf['copy_number'] = np.log2(np.power(2.0, mlongdf['copy_number'].astype(float)) + 1)
        mlongdf[['copy_call']] = mlongdf[['copy_number']].apply(copy_num)
 
-    ##proteomics are log2 abundances and are kept as they are here; they are
-    ##normalized once all cohorts are written (normalize_proteomics_file)
+    ## the raw files contain log2 abundances, they are not centered by protein or sample
+    ## we normalize them after all cancer types are written, see normalize_proteomics_file
 
     mlongdf[['source']] = source
     mlongdf[['study']] = 'CPTAC3'

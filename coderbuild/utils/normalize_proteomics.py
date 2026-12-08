@@ -1,15 +1,13 @@
-"""Proteomics normalization steps (issue #533).
+"""Proteomics normalization steps.
 
-- center_samples: subtract each sample's median over its proteins, so every
-  sample's median is 0. Used by the proteomics builders (CCLE-based datasets,
-  GDSC, CPTAC, BeatAML).
-- center_proteins: subtract log2(mean(2**x)) over all samples of the protein,
-  the log2 of its mean abundance. Used for CPTAC only, whose values are log2
-  abundances rather than ratios.
-- normalize_proteomics: both steps, protein then sample (CPTAC).
+- center_samples: subtracts the sample median, so every sample's median is 0.
+  Used for the CCLE-based datasets, GDSC, CPTAC and BeatAML (MPNST does the same in R).
+- center_proteins: subtracts the protein mean with x - log2(mean(2^x)) over all samples.
+  Used for CPTAC only, since its values are log2 abundances, not ratios to a reference sample.
+- normalize_proteomics: runs both, the protein mean first and then the sample median (CPTAC).
 
-Missing values stay missing and are ignored by both steps. Run the sample step
-on the rows that are kept.
+Missing values stay missing and are skipped by both steps.
+Run the sample step on the rows that are kept.
 """
 
 import numpy as np

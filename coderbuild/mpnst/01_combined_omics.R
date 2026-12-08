@@ -136,8 +136,9 @@ proteomics_list <- lapply(
   }
 )
 proteomics <- bind_rows(proteomics_list)
-# Center each sample on its median (#533), as center_samples in
-# coderbuild/utils/normalize_proteomics.py does
+# the raw files contain log ratios to the reference sample
+# we subtract the sample median here
+# (same as center_samples in coderbuild/utils/normalize_proteomics.py)
 if (nrow(proteomics) > 0) {
   proteomics <- proteomics %>%
     group_by(improve_sample_id) %>%
