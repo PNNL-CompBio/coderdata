@@ -10,6 +10,7 @@ import subprocess
 import argparse
 import time
 import pubchem_retrieval as pr
+from normalize_proteomics import center_samples
 
 
 def retrieve_figshare_data(url):
@@ -408,14 +409,14 @@ if __name__ == "__main__":
     PAT = args.token
     syn.login(authToken=PAT)
     # drug response: syn51674470
-    # gene: syn25714248
+    # proteomics, gene level, not normalized: syn25714254
     # mutatons: syn32533104
     # rna: syn32529921
     # clinical summary: syn26642974
     # Proteomics: syn26427390
     entity_ids = [
 #         'syn51674470', 
-        'syn25714248', 
+        'syn25714254', 
 #         'syn32533104', 
 #         'syn32529921', 
         'syn26642974',
@@ -512,12 +513,17 @@ if __name__ == "__main__":
             # Proteomics Data
             print("Starting Proteomics Data")
             proteomics_map = "Data Available for Proteomic Samples.xlsx"
-            p_df = pd.read_csv("ptrc_ex10_crosstab_global_gene_corrected.txt", sep = '\t')
+            # the raw file contains log2 ratios to the reference sample
+            # it is not centered, so we need to subtract the sample median
+            p_df = pd.read_csv("ptrc_ex10_crosstab_global_gene_original.txt", sep = '\t')
             p_df = p_df.reset_index().rename(columns={'index': 'Protein'})
             p_df = pd.melt(p_df, id_vars=['Protein'], var_name='id', value_name='proteomics')
             p_df = map_and_combine(p_df, "proteomics", args.genes, improve_map_file, proteomics_map)
             p_df = p_df[["improve_sample_id","proteomics","entrez_id","source","study"]]
             p_df = p_df[p_df.entrez_id != 0]
+            # the raw file has missing values, so we drop them before subtracting the sample median
+            p_df = p_df.dropna(subset=['proteomics'])
+            p_df['proteomics'] = center_samples(p_df['proteomics'], p_df['improve_sample_id'])
             p_df.to_csv("/tmp/beataml_proteomics.csv.gz",index=False,compression='gzip')
         
             # Mutation Data

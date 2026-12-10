@@ -136,6 +136,15 @@ proteomics_list <- lapply(
   }
 )
 proteomics <- bind_rows(proteomics_list)
+# the raw files contain log ratios to the reference sample
+# we subtract the sample median here
+# (same as center_samples in coderbuild/utils/normalize_proteomics.py)
+if (nrow(proteomics) > 0) {
+  proteomics <- proteomics %>%
+    group_by(improve_sample_id) %>%
+    mutate(proteomics = proteomics - median(proteomics)) %>%
+    ungroup()
+}
 fwrite(proteomics, file.path("/tmp", "mpnst_proteomics.csv"))
 message("Wrote combined proteomics")
 

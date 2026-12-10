@@ -6,6 +6,7 @@ from zipfile import ZipFile
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
+from normalize_proteomics import center_samples
 
 # Waits between whole-download attempts: 1, 3, 10 and 15 minutes, matching
 # coderbuild/utils/retry_utils.R. Long enough to ride out a real incident
@@ -144,6 +145,10 @@ def main():
 
     full = full.loc[:,['entrez_id','proteomics','improve_sample_id']].drop_duplicates().dropna()
 
+    ## the raw file contains log2 ratios to the reference sample
+    ## we need to subtract the sample median
+    full['proteomics'] = center_samples(full['proteomics'], full['improve_sample_id'])
+
     full[['study']] = 'DepMap'
     full[['source']] = 'Broad'
     ##now save to separate files
@@ -166,22 +171,36 @@ def main():
     robust_download(sanger_protfile, sanger_loc)
     with ZipFile(sanger_loc, "r") as zf:
         zf.extractall(path="/tmp/")
-    # log2 intensities (not the z-scored matrix), centred on each protein's
-    # median across cell lines to give log2 ratios like the CCLE data above
+    # the raw file contains z-scores, each protein is standardized across all cell lines
     pdat = pd.read_csv(
-        "/tmp/Protein_matrix_averaged_20221214.tsv",
+        "/tmp/Protein_matrix_averaged_zscore_20221214.tsv",
         sep="\t",
         skiprows=[0],
     )
-    
+    # first column is the cell line name, second the Sanger model id
+    pdat = pdat.rename(columns={pdat.columns[1]: 'model_id'})
+
     vv=pdat.columns[2:]
-    pdat[vv] = pdat[vv] - pdat[vv].median()
-    plong = pd.melt(pdat,id_vars='symbol',value_vars=vv)
-    pres = plong.rename({'symbol':'other_names','variable':'gene_symbol','value':'proteomics'},axis=1)
+    plong = pd.melt(pdat,id_vars=['symbol','model_id'],value_vars=vv,var_name='gene_symbol',value_name='proteomics')
+    plong['proteomics'] = pd.to_numeric(plong['proteomics'], errors='coerce')
+    plong = plong.dropna(subset=['proteomics'])
+
+    pres = plong.rename({'symbol':'other_names'},axis=1)
     pres = pres.merge(genes,on='gene_symbol')
     pres = pres.merge(samps,on='other_names')
 
+    ## skip a name match when the sample's own Sanger model id is a different cell line's name.
+    ## This prevents an edge case mismatch like: "KG-1-C" / "KG-1" and "PC-3 [JPC-3]"/ "PC-3".
+    sidm = samps.loc[samps['other_id'].astype(str).str.startswith('SIDM'),
+                     ['improve_sample_id','other_id']].drop_duplicates()
+    own_id = pd.MultiIndex.from_frame(sidm)
+    match = pd.MultiIndex.from_arrays([pres['improve_sample_id'], pres['model_id']])
+    pres = pres[~pres['improve_sample_id'].isin(sidm['improve_sample_id']) | match.isin(own_id)]
+
     full2 = pres.loc[:,['entrez_id','improve_sample_id','proteomics']].drop_duplicates().dropna()
+
+    ## we need to subtract the sample median
+    full2['proteomics'] = center_samples(full2['proteomics'], full2['improve_sample_id'])
     full2.loc[:,['study']] = 'Sanger'
     full2.loc[:,['source']] = 'Sanger'
     
