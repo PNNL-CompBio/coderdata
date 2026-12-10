@@ -302,7 +302,7 @@ cols <- intersect(colnames(cm),pats$sample)
 #autoplot(pca, data=subset(pats, sample%in%cols),color='dataset')
 
 cmm <- log2(cm + 1)
-tumap = umap(t(cmm[,cols]), n_components = 2, random_state = 15) 
+tumap = umap(t(cmm[,cols]), n_components = 2, min_dist = 0.5, random_state = 15) 
 
 layout <- tumap[["layout"]] 
 layout <- data.frame(layout) 
@@ -339,7 +339,6 @@ Lastly we can look at the proteomics values and see how they are distributed.
 ```{r}
 #| label: proteomics
 
-
 cl_pr <- do.call(rbind, lapply(cell_lines, function(ds){
   cv <- datasets[[ds]]$proteomics|>
      left_join(datasets[[ds]]$genes)  |>
@@ -351,13 +350,6 @@ ev_pr <- do.call(rbind, lapply(exvivo, function(ds){
   #print(ds)
   cv <- datasets[[ds]]$proteomics 
   if (!is.null(cv)){
-    ##lets try some corrections
-   # if(ds=='liver')
-   #   cv$proteomics = log2(2**cv$proteomics-1)
-   # else if(ds=='beataml')
-   #   cv$proteomics = 2**cv$proteomics
-    #else if(ds=='cptac')
-    #  cv$proteomics = 2**cv$proteomics
     return(cv|>
      left_join(datasets[[ds]]$genes)  |>
      select(proteomics,dataset = study, improve_sample_id,gene_symbol) |>
@@ -399,14 +391,14 @@ cols <- intersect(colnames(cm),pats$sample)
 #autoplot(pca, data=subset(pats, sample%in%cols),color='dataset')
 
 cmm <- cm#a1pply(cm,2,function(x) (x-mean(x))/sd(x))#cm#log2(cm + 1)
-tumap = umap(t(cmm[,cols]), n_components = 2, random_state = 15) 
+tumap = umap(t(cmm[,cols]), n_components = 2, min_dist = 0.8, random_state = 15) 
 
 layout <- tumap[["layout"]] 
 layout <- data.frame(layout) 
 final <- cbind(layout, subset(pats, sample%in%cols)) 
 
 ggplot(final, aes(x=X1,y=X2,col=dataset,alpha=0.8)) +geom_point() + 
-  ggtitle("UMAP of Z-scored Proteomics datasets")+
+  ggtitle("UMAP of Proteomics datasets")+
   scale_color_manual(values = dataset_colors) +
   theme_minimal(base_size = 12)
 
