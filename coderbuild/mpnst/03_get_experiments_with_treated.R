@@ -344,9 +344,9 @@ samples_df <- samples_all %>%
 dbg_df(samples_df, "samples_df")
 
 pdx_samps <- filter(samples_df, model_type == "patient derived xenograft")
-# The MT screen was run on the untreated microtissue of each patient. The treated
-# microtissues (EXACT, other_id ending in "hr_treated_microtissue") share that
-# common_name, so they are left out here or each MT response is copied to them.
+# the MT drug screen was run on the untreated microtissues only
+# the treated microtissues (other_id ends in "hr_treated_microtissue") have the same common_name,
+# so we drop them here, otherwise the join by common_name below copies the MT responses to them
 mt_samps  <- samples_all %>%
   filter(model_type == "3D-MEDS", !grepl("hr_treated_microtissue$", as.character(other_id))) %>%
   select(improve_sample_id, common_name, model_type) %>%
